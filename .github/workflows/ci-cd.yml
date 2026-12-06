@@ -44,4 +44,7 @@ jobs:
         run: |
           IMAGE=${{ steps.ecr.outputs.registry }}/gists-api
           docker tag gists-api:${{ github.sha }} $IMAGE:${{ github.sha }}
-          docker push $IMAGE:${{ github.sha }} 
+          docker push $IMAGE:${{ github.sha }}
+      - name: Show pushed manifest
+        if: github.ref == 'refs/heads/main'
+        run: docker buildx imagetools inspect ${{ steps.ecr.outputs.registry }}/gists-api:${{ github.sha }}
