@@ -44,4 +44,4 @@ jobs:
         run: |
           IMAGE=${{ steps.ecr.outputs.registry }}/gists-api
           docker tag gists-api:${{ github.sha }} $IMAGE:${{ github.sha }}
-          docker push $IMAGE:${{ github.sha }}
+          docker push $IMAGE:${{ github.sha }} 
