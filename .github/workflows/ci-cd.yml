@@ -58,7 +58,24 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
-      - name: Deploy to ECS
+      - name: Download current task definition
         run: |
-          IMAGE=${{ steps.ecr.outputs.registry }}/gists-api:${{ github.sha }}
-          aws ecs update-service --cluster gists-cluster --service gists-app-service-gbkr7du3 --force-new-deployment --image $IMAGE
+          aws ecs describe-task-definition \
+            --task-definition gists-app \
+            --query taskDefinition > task-definition.json
+
+      - name: Render task definition
+        id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: Main
+          image: ${{ steps.ecr.outputs.registry }}/gists-api:${{ github.sha }}
+
+      - name: Deploy to ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          service: gists-app-service-gbkr7du3
+          cluster: gists-cluster
+          wait-for-service-stability: true
