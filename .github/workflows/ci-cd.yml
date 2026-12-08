@@ -41,8 +41,8 @@ jobs:
       
       - name: Tag and push
         if: github.ref == 'refs/heads/main'
+        # - run: docker build -t gists-api:${{ github.sha }} .
         run: |
-           # - run: docker build -t gists-api:${{ github.sha }} .
           docker build --provenance=false --sbom=false -t gists-api:${{ github.sha }} .
           IMAGE=${{ steps.ecr.outputs.registry }}/gists-api
           docker tag gists-api:${{ github.sha }} $IMAGE:${{ github.sha }}
