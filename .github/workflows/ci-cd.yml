@@ -43,8 +43,8 @@ jobs:
       - name: Tag and push
         if: github.ref == 'refs/heads/main'
         run: |
-          IMAGE=851563870286.dkr.ecr.us-east-1.amazonaws.com/gists-api
-          docker tag gists-api:${{ github.sha }} $IMAGE
+          IMAGE=${{ steps.ecr.outputs.registry }}/gists-api
+          docker tag gists-api:${{ github.sha }} $IMAGE:${{ github.sha }}
           docker push $IMAGE:${{ github.sha }}
   # deploy:
   #   needs: build
