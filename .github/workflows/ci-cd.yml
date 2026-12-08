@@ -25,7 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-     
+      # - run: docker build -t gists-api:${{ github.sha }} .
+      - run: docker build --provenance=false --sbom=false -t gists-api:${{ github.sha }} .
 
       - name: Configure AWS credentials
         if: github.ref == 'refs/heads/main'
@@ -41,11 +42,9 @@ jobs:
       
       - name: Tag and push
         if: github.ref == 'refs/heads/main'
-        # - run: docker build -t gists-api:${{ github.sha }} .
         run: |
-          docker build --provenance=false --sbom=false -t gists-api:${{ github.sha }} .
-          IMAGE=${{ steps.ecr.outputs.registry }}/gists-api
-          docker tag gists-api:${{ github.sha }} $IMAGE:${{ github.sha }}
+          IMAGE=851563870286.dkr.ecr.us-east-1.amazonaws.com/gists-api
+          docker tag gists-api:${{ github.sha }} $IMAGE
           docker push $IMAGE:${{ github.sha }}
   # deploy:
   #   needs: build
