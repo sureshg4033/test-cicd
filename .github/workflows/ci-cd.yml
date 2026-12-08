@@ -21,12 +21,11 @@ jobs:
       - run: pytest
 
   build:
-    # needs: test
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # - run: docker build -t gists-api:${{ github.sha }} .
-      - run: docker build --provenance=false --sbom=false -t gists-api:${{ github.sha }} .
+     
 
       - name: Configure AWS credentials
         if: github.ref == 'refs/heads/main'
@@ -43,41 +42,43 @@ jobs:
       - name: Tag and push
         if: github.ref == 'refs/heads/main'
         run: |
+           # - run: docker build -t gists-api:${{ github.sha }} .
+          docker build --provenance=false --sbom=false -t gists-api:${{ github.sha }} .
           IMAGE=${{ steps.ecr.outputs.registry }}/gists-api
           docker tag gists-api:${{ github.sha }} $IMAGE:${{ github.sha }}
           docker push $IMAGE:${{ github.sha }}
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
-    steps:
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: us-east-1
-      - id: ecr
-        uses: aws-actions/amazon-ecr-login@v2
+  # deploy:
+  #   needs: build
+  #   runs-on: ubuntu-latest
+  #   if: github.ref == 'refs/heads/main'
+  #   steps:
+  #     - name: Configure AWS credentials
+  #       uses: aws-actions/configure-aws-credentials@v4
+  #       with:
+  #         aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  #         aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+  #         aws-region: us-east-1
+  #     - id: ecr
+  #       uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Download current task definition
-        run: |
-          aws ecs describe-task-definition \
-            --task-definition gists-app \
-            --query taskDefinition > task-definition.json
+  #     - name: Download current task definition
+  #       run: |
+  #         aws ecs describe-task-definition \
+  #           --task-definition gists-app \
+  #           --query taskDefinition > task-definition.json
 
-      - name: Render task definition
-        id: render
-        uses: aws-actions/amazon-ecs-render-task-definition@v1
-        with:
-          task-definition: task-definition.json
-          container-name: Main
-          image: ${{ steps.ecr.outputs.registry }}/gists-api:${{ github.sha }}
+  #     - name: Render task definition
+  #       id: render
+  #       uses: aws-actions/amazon-ecs-render-task-definition@v1
+  #       with:
+  #         task-definition: task-definition.json
+  #         container-name: Main
+  #         image: ${{ steps.ecr.outputs.registry }}/gists-api:${{ github.sha }}
 
-      - name: Deploy to ECS
-        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
-        with:
-          task-definition: ${{ steps.render.outputs.task-definition }}
-          service: gists-app-service-gbkr7du3
-          cluster: gists-cluster
-          wait-for-service-stability: true
+  #     - name: Deploy to ECS
+  #       uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+  #       with:
+  #         task-definition: ${{ steps.render.outputs.task-definition }}
+  #         service: gists-app-service-gbkr7du3
+  #         cluster: gists-cluster
+  #         wait-for-service-stability: true
